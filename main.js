@@ -46,8 +46,8 @@
   }
 
   // Hero reel: sound toggle (video starts muted so it can autoplay)
-  const vid = document.querySelector('.hero video');
-  const mute = document.querySelector('.hero .mute');
+  const vid = document.querySelector('.hx video');
+  const mute = document.querySelector('.hx .mute');
   if (vid && mute) {
     mute.addEventListener('click', () => {
       vid.muted = !vid.muted;
@@ -77,6 +77,44 @@
       if (e.key === 'ArrowRight') show(i + 1);
     });
   }
+
+  // Palau slideshow: crossfades through the photos listed in data-photos
+  document.querySelectorAll('.slides[data-photos]').forEach((box) => {
+    if (getComputedStyle(box).display === 'none') return;
+    const small = window.innerWidth < 900;
+    const list = box.dataset.photos.trim().split(/\s+/).filter(Boolean)
+      .map((f) => (small && f.endsWith('.webp') && !f.endsWith('-sm.webp')) ? f.replace(/\.webp$/, '-sm.webp') : f);
+    if (!list.length) return;
+    const imgs = list.map((src, n) => {
+      const im = document.createElement('img');
+      im.alt = ''; im.decoding = 'async';
+      if (n === 0) { im.src = src; im.className = 'on'; } else { im.dataset.src = src; }
+      box.appendChild(im);
+      return im;
+    });
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (imgs.length < 2 || still) return;
+    let i = 0;
+    const load = (im) => { if (im.dataset.src) { im.src = im.dataset.src; delete im.dataset.src; } };
+    load(imgs[1]);
+    setInterval(() => {
+      if (document.hidden) return;
+      const next = (i + 1) % imgs.length;
+      load(imgs[next]); load(imgs[(next + 1) % imgs.length]);
+      imgs[i].classList.remove('on'); imgs[next].classList.add('on'); i = next;
+    }, 6000);
+  });
+
+  // Gallery theme filters
+  const fbtns = document.querySelectorAll('.filters button');
+  fbtns.forEach((b) => b.addEventListener('click', () => {
+    fbtns.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    const t = b.dataset.f;
+    document.querySelectorAll('.gallery figure').forEach((f) => { f.hidden = t !== 'all' && !f.dataset.t.split(' ').includes(t); });
+  }));
+  const want = location.hash.slice(1);
+  const pre = want && document.querySelector('.filters button[data-f="' + want + '"]');
+  if (pre) pre.click();
 
   const y = document.getElementById('year');
   if (y) y.textContent = new Date().getFullYear();
