@@ -46,8 +46,8 @@
   }
 
   // Hero reel: sound toggle (video starts muted so it can autoplay)
-  const vid = document.querySelector('.hx video');
-  const mute = document.querySelector('.hx .mute');
+  const vid = document.querySelector('.hero video, .hx video');
+  const mute = document.querySelector('.hero .mute, .hx .mute');
   if (vid && mute) {
     mute.addEventListener('click', () => {
       vid.muted = !vid.muted;
@@ -118,4 +118,43 @@
 
   const y = document.getElementById('year');
   if (y) y.textContent = new Date().getFullYear();
+}
+
+// ── Google Analytics (Google tag), loaded only after the visitor accepts cookies ──
+{
+  const TAG = 'GTM-59XZFKWS';
+  const KEY = 'pinnacle-consent';
+  const load = () => {
+    if (window.__pinnacleGA) return;
+    window.__pinnacleGA = true;
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function () { window.dataLayer.push(arguments); };
+    window.gtag('js', new Date());
+    const s = document.createElement('script');
+    s.async = true;
+    s.src = 'https://www.googletagmanager.com/gtm.js?id=' + TAG;
+    document.head.appendChild(s);
+  };
+  let choice = null;
+  try { choice = localStorage.getItem(KEY); } catch (e) {}
+  const save = (v) => { try { localStorage.setItem(KEY, v); } catch (e) {} };
+  const banner = () => {
+    const box = document.createElement('div');
+    box.className = 'cookie';
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-label', 'Cookie preferences');
+    box.innerHTML = '<p>We use analytics cookies to understand how visitors find and use our site.</p>' +
+      '<div class="cookie-actions"><button type="button" class="btn ghost" data-c="no">Decline</button><button type="button" class="btn" data-c="yes">Accept</button></div>';
+    box.addEventListener('click', (e) => {
+      const v = e.target.dataset && e.target.dataset.c;
+      if (!v) return;
+      save(v);
+      if (v === 'yes') load();
+      box.remove();
+    });
+    document.body.appendChild(box);
+  };
+  if (choice === 'yes') load();
+  else if (choice !== 'no') banner();
+  document.querySelectorAll('[data-cookie-settings]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); document.querySelector('.cookie') || banner(); }));
 }
